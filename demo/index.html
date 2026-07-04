@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zócalo CRM — Demo</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  #crm-root * { box-sizing: border-box; }
+  #crm-root {
+    display: flex; height: 100vh; min-height: 640px;
+    background: #F7F5F0; font-family: -apple-system, "Segoe UI", Inter, sans-serif;
+    color: #16241F; overflow: hidden;
+  }
+  #crm-root .display { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
+  #crm-root .mono { font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace; }
+
+  #crm-root aside {
+    width: 208px; background: #16241F; padding: 20px 12px;
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  #crm-root .brand { display: flex; align-items: center; gap: 8px; padding: 0 10px; margin-bottom: 26px; }
+  #crm-root .brand-badge {
+    width: 26px; height: 26px; border-radius: 6px; background: #1F6F5C;
+    display: flex; align-items: center; justify-content: center; color: #F7F5F0; font-size: 14px;
+  }
+  #crm-root .brand-name { font-size: 17px; font-weight: 600; color: #F7F5F0; }
+
+  #crm-root nav { display: flex; flex-direction: column; gap: 2px; }
+  #crm-root .nav-item {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px;
+    border-radius: 8px; border: none; cursor: pointer; background: transparent; color: #9FB0AA;
+    font-size: 14px; font-weight: 500; text-align: left; font-family: inherit;
+  }
+  #crm-root .nav-item.active { background: rgba(255,255,255,0.08); color: #F7F5F0; }
+  #crm-root .nav-item .count { margin-left: auto; font-size: 11px; color: #7C8C86; }
+
+  #crm-root .user-box {
+    margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; gap: 10px; padding-left: 10px;
+  }
+  #crm-root .avatar {
+    border-radius: 50%; background: linear-gradient(135deg, #1F6F5C, #14493D);
+    color: #F7F5F0; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; flex-shrink: 0;
+  }
+
+  #crm-root main { flex: 1; position: relative; overflow-y: auto; }
+  #crm-root .view { padding: 28px 32px; }
+  #crm-root h1 { font-size: 26px; font-weight: 600; margin: 0 0 4px; }
+  #crm-root .subtitle { font-size: 13.5px; color: #7C8C86; margin: 0 0 24px; }
+
+  #crm-root .stat-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+  #crm-root .stat-card { flex: 1; min-width: 180px; background: #fff; border: 1px solid #E4E1D8; border-radius: 12px; padding: 18px 20px; }
+  #crm-root .stat-label { font-size: 12.5px; color: #7C8C86; font-weight: 500; margin-bottom: 8px; }
+  #crm-root .stat-value { font-size: 26px; font-weight: 600; }
+  #crm-root .stat-sub { font-size: 12.5px; color: #3D8F6C; margin-top: 6px; font-weight: 500; }
+
+  #crm-root .panels { display: flex; gap: 20px; flex-wrap: wrap; }
+  #crm-root .panel { background: #fff; border: 1px solid #E4E1D8; border-radius: 12px; padding: 20px; }
+  #crm-root .panel-title { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  #crm-root .panel-sub { font-size: 12px; color: #7C8C86; margin-bottom: 10px; }
+
+  #crm-root .board { display: flex; gap: 16px; overflow-x: auto; align-items: flex-start; }
+  #crm-root .column { min-width: 250px; }
+  #crm-root .column-head { padding-bottom: 10px; margin-bottom: 12px; }
+  #crm-root .column-head .top { display: flex; justify-content: space-between; align-items: baseline; }
+  #crm-root .column-head .label { font-size: 13px; font-weight: 700; }
+  #crm-root .column-head .value { font-size: 12px; color: #7C8C86; margin-top: 2px; }
+  #crm-root .column.dragover .deal-list { background: rgba(31,111,92,0.06); border-radius: 8px; }
+
+  #crm-root .deal-card {
+    background: #fff; border: 1px solid #E4E1D8; border-radius: 10px; padding: 12px 14px;
+    margin-bottom: 10px; cursor: grab;
+  }
+  #crm-root .deal-card .company { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  #crm-root .deal-card .contact { font-size: 12px; color: #7C8C86; margin-bottom: 10px; }
+  #crm-root .deal-card .foot { display: flex; justify-content: space-between; align-items: center; }
+  #crm-root .deal-card .amount { font-size: 14px; font-weight: 600; color: #14493D; }
+  #crm-root .deal-card .days { font-size: 10.5px; color: #B0A99C; }
+  #crm-root .empty-col { font-size: 12px; color: #B0A99C; font-style: italic; padding: 10px 2px; }
+
+  #crm-root .table-card { background: #fff; border: 1px solid #E4E1D8; border-radius: 12px; overflow: hidden; }
+  #crm-root .table-row { display: flex; align-items: center; gap: 14px; padding: 13px 18px; border-bottom: 1px solid #EFECE3; }
+  #crm-root .table-row:last-child { border-bottom: none; }
+  #crm-root .row-name { font-size: 13.5px; font-weight: 600; }
+  #crm-root .row-sub { font-size: 12px; color: #7C8C86; display: flex; align-items: center; gap: 4px; }
+  #crm-root .row-value { font-size: 13px; font-weight: 600; color: #14493D; text-align: right; }
+  #crm-root .row-deals { font-size: 11px; color: #7C8C86; text-align: right; }
+
+  #crm-root .search-box { position: relative; margin-bottom: 16px; max-width: 320px; }
+  #crm-root .search-box input {
+    width: 100%; padding: 9px 12px 9px 32px; border-radius: 8px; border: 1px solid #E4E1D8;
+    font-size: 13px; outline: none; font-family: inherit;
+  }
+  #crm-root .search-box input:focus { border-color: #1F6F5C; }
+  #crm-root .search-icon { position: absolute; left: 10px; top: 9px; color: #7C8C86; font-size: 13px; }
+
+  #crm-root .task-row {
+    display: flex; align-items: center; gap: 12px; padding: 13px 16px; background: #fff;
+    border: 1px solid #E4E1D8; border-radius: 10px; cursor: pointer; margin-bottom: 8px; max-width: 560px;
+  }
+  #crm-root .task-row.done { opacity: 0.55; }
+  #crm-root .checkbox {
+    width: 18px; height: 18px; border-radius: 5px; border: 2px solid #B0A99C;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 11px; color: #fff;
+  }
+  #crm-root .task-row.done .checkbox { background: #3D8F6C; border-color: #3D8F6C; }
+  #crm-root .task-title { flex: 1; font-size: 13.5px; font-weight: 500; }
+  #crm-root .task-row.done .task-title { text-decoration: line-through; }
+  #crm-root .task-due { font-size: 11.5px; color: #7C8C86; white-space: nowrap; }
+
+  #crm-root .drawer {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 320px; background: #fff;
+    border-left: 1px solid #E4E1D8; padding: 24px; box-shadow: -8px 0 24px rgba(22,36,31,0.08);
+  }
+  #crm-root .drawer-close { position: absolute; top: 20px; right: 20px; background: none; border: none; cursor: pointer; font-size: 16px; color: #7C8C86; }
+  #crm-root .drawer-id { font-size: 11px; color: #7C8C86; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
+  #crm-root .drawer-title { font-size: 19px; font-weight: 600; margin-top: 2px; }
+  #crm-root .drawer-row { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13px; border-top: 1px solid #EFECE3; }
+  #crm-root .drawer-row span:first-child { color: #7C8C86; }
+  #crm-root .drawer-row span:last-child { font-weight: 600; }
+
+  #crm-root button.primary {
+    background: #1F6F5C; color: #F7F5F0; border: none; padding: 9px 16px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<div id="crm-root"></div>
+
+<script>
+(function () {
+  const STAGES = [
+    { id: "inicial", label: "Contacto inicial", color: "#7C8C86" },
+    { id: "cualificado", label: "Cualificado", color: "#3D8F6C" },
+    { id: "propuesta", label: "Propuesta", color: "#1F6F5C" },
+    { id: "negociacion", label: "Negociación", color: "#D98E2C" },
+    { id: "ganado", label: "Cerrado · Ganado", color: "#C9743B" },
+  ];
+
+  const COMPANIES = ["Nortex Solutions", "Vertex Ibérica", "Grupo Altamira", "Proseco Digital", "Meridian Consulting", "Ábaco Sistemas", "Sotavento Corp", "Larvik Tech"];
+  const NAMES = ["Laura Méndez", "Javier Roa", "Elena Suárez", "Marcos Ferrer", "Inés Palomo", "Rubén Castaño", "Carla Aznar", "David Bermejo", "Nuria Salcedo", "Pablo Iranzo", "Sara Bilbao", "Hugo Nájera"];
+
+  function seedDeals() {
+    let id = 1;
+    const deals = [];
+    STAGES.forEach((stage, sIdx) => {
+      const count = sIdx === 4 ? 4 : 3 + (sIdx % 2);
+      for (let i = 0; i < count; i++) {
+        const company = COMPANIES[(id * 3 + sIdx) % COMPANIES.length];
+        const contact = NAMES[(id * 5 + sIdx) % NAMES.length];
+        const value = Math.round((8000 + ((id * 977) % 42000)) / 100) * 100;
+        deals.push({ id: "D-" + id, company, contact, value, stage: stage.id, days: 2 + ((id * 7) % 21) });
+        id++;
+      }
+    });
+    return deals;
+  }
+
+  const state = {
+    tab: "dashboard",
+    deals: seedDeals(),
+    tasks: [
+      { id: 1, title: "Llamada de seguimiento — Nortex Solutions", due: "Hoy, 12:30", done: false },
+      { id: 2, title: "Enviar propuesta revisada a Vertex Ibérica", due: "Hoy, 17:00", done: false },
+      { id: 3, title: "Preparar demo técnica para Grupo Altamira", due: "Mañana, 10:00", done: false },
+      { id: 4, title: "Confirmar condiciones contractuales — Ábaco", due: "Mañana, 16:00", done: false },
+      { id: 5, title: "Enviar encuesta de satisfacción post-cierre", due: "Viernes", done: true },
+      { id: 6, title: "Renovar contacto con Sotavento Corp", due: "Viernes", done: false },
+    ],
+    openDeal: null,
+    dragId: null,
+  };
+
+  const euro = (n) => Number(n).toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const stageOf = (id) => STAGES.find((s) => s.id === id);
+  const initials = (name) => name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function avatar(name, size) {
+    size = size || 32;
+    return '<div class="avatar" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.38) + 'px">' + esc(initials(name)) + "</div>";
+  }
+
+  function render() {
+    const root = document.getElementById("crm-root");
+    const pendingTasks = state.tasks.filter((t) => !t.done).length;
+    const openDeals = state.deals.filter((d) => d.stage !== "ganado").length;
+
+    root.innerHTML =
+      '<aside>' +
+        '<div class="brand"><div class="brand-badge">🔥</div><div class="brand-name display">Zócalo CRM</div></div>' +
+        '<nav>' +
+          navItem("dashboard", "📊", "Panel general") +
+          navItem("pipeline", "🗂️", "Pipeline", openDeals) +
+          navItem("contacts", "👥", "Contactos") +
+          navItem("tasks", "✅", "Tareas", pendingTasks) +
+        '</nav>' +
+        '<div class="user-box">' + avatar("Marta Ibáñez", 30) +
+          '<div><div style="font-size:12.5px;font-weight:600;color:#F7F5F0">Marta Ibáñez</div><div style="font-size:11px;color:#7C8C86">Account Manager</div></div>' +
+        '</div>' +
+      '</aside>' +
+      '<main id="crm-main"></main>';
+
+    document.querySelectorAll("#crm-root .nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => { state.tab = btn.dataset.tab; state.openDeal = null; render(); });
+    });
+
+    const main = document.getElementById("crm-main");
+    if (state.tab === "dashboard") main.innerHTML = viewDashboard();
+    if (state.tab === "pipeline") { main.innerHTML = viewPipeline(); wirePipeline(); }
+    if (state.tab === "contacts") { main.innerHTML = viewContacts(); wireContacts(); }
+    if (state.tab === "tasks") { main.innerHTML = viewTasks(); wireTasks(); }
+  }
+
+  function navItem(id, icon, label, count) {
+    const active = state.tab === id ? " active" : "";
+    const countHtml = count != null ? '<span class="count mono">' + count + "</span>" : "";
+    return '<button class="nav-item' + active + '" data-tab="' + id + '"><span>' + icon + "</span><span>" + label + "</span>" + countHtml + "</button>";
+  }
+
+  // ---------- Dashboard ----------
+  function viewDashboard() {
+    const deals = state.deals;
+    const openPipeline = deals.filter((d) => d.stage !== "ganado").reduce((s, d) => s + d.value, 0);
+    const won = deals.filter((d) => d.stage === "ganado");
+    const wonValue = won.reduce((s, d) => s + d.value, 0);
+    const conv = Math.round((won.length / deals.length) * 100);
+
+    const byStage = STAGES.map((s) => ({
+      label: s.label.replace("Cerrado · ", ""),
+      value: deals.filter((d) => d.stage === s.id).reduce((sum, d) => sum + d.value, 0),
+      color: s.color,
+    }));
+    const maxVal = Math.max(...byStage.map((s) => s.value), 1);
+
+    const bars = byStage.map((s) =>
+      '<div style="margin-bottom:12px">' +
+        '<div style="display:flex;justify-content:space-between;font-size:11.5px;color:#7C8C86;margin-bottom:4px"><span>' + esc(s.label) + '</span><span class="mono">' + euro(s.value) + '</span></div>' +
+        '<div style="background:#F0EEE7;border-radius:6px;height:10px;overflow:hidden"><div style="width:' + Math.round((s.value / maxVal) * 100) + '%;background:' + s.color + ';height:100%"></div></div>' +
+      '</div>'
+    ).join("");
+
+    return (
+      '<div class="view">' +
+        '<h1 class="display">Panel general</h1>' +
+        '<p class="subtitle">Resumen del pipeline actual</p>' +
+        '<div class="stat-row">' +
+          statCard("Pipeline abierto", euro(openPipeline), "Oportunidades activas") +
+          statCard("Cerrado (ganado)", euro(wonValue), won.length + " acuerdos") +
+          statCard("Tasa de conversión", conv + "%", "sobre el total") +
+        '</div>' +
+        '<div class="panels">' +
+          '<div class="panel" style="flex:1 1 320px">' +
+            '<div class="panel-title">Valor por fase</div>' +
+            '<div class="panel-sub">Distribución del pipeline actual</div>' +
+            bars +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function statCard(label, value, sub) {
+    return (
+      '<div class="stat-card">' +
+        '<div class="stat-label">' + esc(label) + '</div>' +
+        '<div class="stat-value mono">' + esc(value) + '</div>' +
+        '<div class="stat-sub">' + esc(sub) + '</div>' +
+      '</div>'
+    );
+  }
+
+  // ---------- Pipeline ----------
+  function viewPipeline() {
+    const columns = STAGES.map((stage) => {
+      const items = state.deals.filter((d) => d.stage === stage.id);
+      const total = items.reduce((s, d) => s + d.value, 0);
+      const cards = items.map((d) =>
+        '<div class="deal-card" draggable="true" data-id="' + d.id + '" style="border-left:3px solid ' + stage.color + '">' +
+          '<div class="company">' + esc(d.company) + '</div>' +
+          '<div class="contact">' + esc(d.contact) + '</div>' +
+          '<div class="foot"><span class="amount mono">' + euro(d.value) + '</span><span class="days">' + d.days + 'd</span></div>' +
+        '</div>'
+      ).join("") || '<div class="empty-col">Sin oportunidades</div>';
+
+      return (
+        '<div class="column" data-stage="' + stage.id + '">' +
+          '<div class="column-head" style="border-bottom:2px solid ' + stage.color + '">' +
+            '<div class="top"><span class="label">' + esc(stage.label) + '</span><span class="value mono">' + items.length + '</span></div>' +
+            '<div class="value mono">' + euro(total) + '</div>' +
+          '</div>' +
+          '<div class="deal-list">' + cards + '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    const drawer = state.openDeal ? renderDrawer(state.openDeal) : "";
+
+    return (
+      '<div class="view" style="height:100%;display:flex;flex-direction:column">' +
+        '<h1 class="display">Pipeline de ventas</h1>' +
+        '<p class="subtitle">Arrastra una tarjeta para cambiarla de fase</p>' +
+        '<div class="board">' + columns + '</div>' +
+      '</div>' + drawer
+    );
+  }
+
+  function renderDrawer(deal) {
+    const stage = stageOf(deal.stage);
+    return (
+      '<div class="drawer">' +
+        '<button class="drawer-close" id="close-drawer">✕</button>' +
+        '<div class="drawer-id mono">' + esc(deal.id) + '</div>' +
+        '<div class="drawer-title display">' + esc(deal.company) + '</div>' +
+        '<div style="display:flex;align-items:center;gap:10px;margin:18px 0">' + avatar(deal.contact, 36) +
+          '<div><div style="font-size:13.5px;font-weight:600">' + esc(deal.contact) + '</div><div style="font-size:12px;color:#7C8C86">Contacto principal</div></div>' +
+        '</div>' +
+        '<div style="margin-top:8px">' +
+          '<div class="drawer-row" style="border-top:none"><span>Valor</span><span>' + euro(deal.value) + '</span></div>' +
+          '<div class="drawer-row"><span>Fase</span><span>' + esc(stage.label) + '</span></div>' +
+          '<div class="drawer-row"><span>Días en fase</span><span>' + deal.days + ' días</span></div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function wirePipeline() {
+    document.querySelectorAll("#crm-root .deal-card").forEach((card) => {
+      card.addEventListener("dragstart", (e) => { state.dragId = card.dataset.id; e.dataTransfer.effectAllowed = "move"; });
+      card.addEventListener("click", () => {
+        const deal = state.deals.find((d) => d.id === card.dataset.id);
+        state.openDeal = deal;
+        render();
+      });
+    });
+    document.querySelectorAll("#crm-root .column").forEach((col) => {
+      col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("dragover"); });
+      col.addEventListener("dragleave", () => col.classList.remove("dragover"));
+      col.addEventListener("drop", () => {
+        col.classList.remove("dragover");
+        if (!state.dragId) return;
+        const deal = state.deals.find((d) => d.id === state.dragId);
+        if (deal) { deal.stage = col.dataset.stage; deal.days = 0; }
+        state.dragId = null;
+        render();
+      });
+    });
+    const closeBtn = document.getElementById("close-drawer");
+    if (closeBtn) closeBtn.addEventListener("click", () => { state.openDeal = null; render(); });
+  }
+
+  // ---------- Contacts ----------
+  function getContacts() {
+    const map = new Map();
+    state.deals.forEach((d) => {
+      if (!map.has(d.contact)) map.set(d.contact, { name: d.contact, company: d.company, deals: 0, value: 0 });
+      const c = map.get(d.contact);
+      c.deals += 1; c.value += d.value;
+    });
+    return Array.from(map.values());
+  }
+
+  function viewContacts() {
+    const contacts = getContacts();
+    return (
+      '<div class="view">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px">' +
+          '<div><h1 class="display">Contactos</h1><p class="subtitle" style="margin:0">' + contacts.length + ' contactos en cartera</p></div>' +
+          '<button class="primary">+ Nuevo contacto</button>' +
+        '</div>' +
+        '<div class="search-box"><span class="search-icon">🔍</span><input id="contact-search" placeholder="Buscar por nombre o empresa..." /></div>' +
+        '<div class="table-card" id="contact-list"></div>' +
+      '</div>'
+    );
+  }
+
+  function renderContactList(query) {
+    const contacts = getContacts().filter((c) =>
+      c.name.toLowerCase().includes(query) || c.company.toLowerCase().includes(query)
+    );
+    const list = document.getElementById("contact-list");
+    if (!list) return;
+    list.innerHTML = contacts.map((c) =>
+      '<div class="table-row">' + avatar(c.name) +
+        '<div style="flex:1"><div class="row-name">' + esc(c.name) + '</div><div class="row-sub">🏢 ' + esc(c.company) + '</div></div>' +
+        '<div><div class="row-value">' + euro(c.value) + '</div><div class="row-deals">' + c.deals + (c.deals !== 1 ? ' oportunidades' : ' oportunidad') + '</div></div>' +
+      '</div>'
+    ).join("") || '<div style="padding:20px;text-align:center;color:#7C8C86;font-size:13px">Sin resultados</div>';
+  }
+
+  function wireContacts() {
+    renderContactList("");
+    const input = document.getElementById("contact-search");
+    input.addEventListener("input", () => renderContactList(input.value.toLowerCase()));
+  }
+
+  // ---------- Tasks ----------
+  function viewTasks() {
+    const pending = state.tasks.filter((t) => !t.done);
+    const done = state.tasks.filter((t) => t.done);
+    return (
+      '<div class="view">' +
+        '<h1 class="display">Tareas</h1>' +
+        '<p class="subtitle">' + pending.length + ' pendientes · ' + done.length + ' completadas</p>' +
+        '<div id="task-list"></div>' +
+      '</div>'
+    );
+  }
+
+  function renderTaskList() {
+    const list = document.getElementById("task-list");
+    if (!list) return;
+    const ordered = state.tasks.slice().sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
+    list.innerHTML = ordered.map((t) =>
+      '<div class="task-row' + (t.done ? " done" : "") + '" data-id="' + t.id + '">' +
+        '<div class="checkbox">' + (t.done ? "✓" : "") + '</div>' +
+        '<div class="task-title">' + esc(t.title) + '</div>' +
+        '<div class="task-due">📅 ' + esc(t.due) + '</div>' +
+      '</div>'
+    ).join("");
+    list.querySelectorAll(".task-row").forEach((row) => {
+      row.addEventListener("click", () => {
+        const task = state.tasks.find((t) => String(t.id) === row.dataset.id);
+        task.done = !task.done;
+        renderTaskList();
+        // refrescar contador del subtítulo y del menú lateral
+        render();
+      });
+    });
+  }
+
+  function wireTasks() { renderTaskList(); }
+
+  render();
+})();
+</script>
+
+</body>
+</html>

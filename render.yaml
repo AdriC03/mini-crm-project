@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: mini-crm-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run seed
+    startCommand: npm start
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+    disk:
+      name: mini-crm-data
+      mountPath: /opt/render/project/src/backend
+      sizeGB: 1
