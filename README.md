@@ -1,137 +1,82 @@
-# Zócalo CRM — Mini CRM
+Zócalo CRM
 
-CRM ligero con gestión de contactos y empresas, pipeline de ventas en kanban,
-tareas de seguimiento y un panel con métricas. Construido con **React + Vite +
-Tailwind** en el frontend y **Node.js + Express + SQLite** en el backend.
+Mini CRM con contactos, empresas, pipeline de ventas en kanban, tareas y un panel de métricas.
 
-## Estructura
+Frontend en React + Vite + Tailwind, backend en Express con SQLite.
 
-```
+Estructura
 mini-crm-project/
-├── demo/              Demo visual autocontenida (HTML+JS puro, sin backend)
-│   └── index.html      Ábrelo directamente en el navegador, sin instalar nada
-├── backend/           API REST (Express) + base de datos SQLite
-│   ├── db.js          Esquema de la base de datos
-│   ├── seed.js         Datos de ejemplo
-│   ├── server.js       Punto de entrada del servidor
-│   ├── hash-password.js Genera el hash de la contraseña de admin
-│   ├── middleware/      Middleware de autenticación (JWT)
-│   └── routes/         Endpoints: auth, companies, contacts, deals, tasks, dashboard
-└── frontend/          Aplicación React (Vite + Tailwind + Recharts)
+├── demo/         versión de un solo archivo, sin backend
+├── backend/      API REST + SQLite
+│   ├── db.js
+│   ├── seed.js
+│   ├── server.js
+│   ├── middleware/
+│   └── routes/   auth, companies, contacts, deals, tasks, dashboard
+└── frontend/     React (Vite + Tailwind + Recharts)
     └── src/
-        ├── pages/       Login, Dashboard, Pipeline, Contacts, Tasks
-        └── components/  Sidebar, StatCard
-```
+        ├── pages/
+        └── components/
 
-### Demo rápida sin instalar nada
+demo/index.html se abre directamente en el navegador con datos falsos, sin levantar nada. Sirve para ver el diseño y probar el kanban sin instalar.
 
-`demo/index.html` es una versión de un solo archivo, con datos de ejemplo y
-sin backend, pensada para enseñar el diseño y las interacciones (pipeline
-arrastrable, tareas, buscador) con solo abrirla en el navegador. Es la forma
-más rápida de mostrarla en una reunión.
+Arrancar en local
 
+Backend:
 
-## Puesta en marcha
-
-Necesitas Node.js 18 o superior.
-
-### 1. Backend
-
-```bash
+bash
 cd backend
 npm install
 cp .env.example .env
-npm run hash -- "tu-contraseña"    # copia el hash resultante en .env → ADMIN_PASSWORD_HASH
-npm run seed                        # crea la base de datos con datos de ejemplo
-npm run dev                         # arranca la API en http://localhost:4000
-```
+npm run hash -- "tu-contraseña"   # el hash va a ADMIN_PASSWORD_HASH en .env
+npm run seed
+npm run dev                        # localhost:4000
 
-### 2. Frontend (en otra terminal)
+Frontend:
 
-```bash
+bash
 cd frontend
 npm install
-npm run dev     # arranca la app en http://localhost:5173
-```
+npm run dev     # localhost:5173
 
-Abre `http://localhost:5173`. En desarrollo el frontend habla con la API a
-través del proxy de `vite.config.js`, así que no hace falta CORS manual.
-Inicia sesión con el usuario `admin` (o el que pusieras en `ADMIN_USER`) y la
-contraseña que hasheaste en el paso anterior.
+El proxy de vite.config.js se encarga de redirigir /api al backend, así que no hay que tocar CORS en desarrollo.
 
-## Autenticación
+Autenticación
 
-Login sencillo de un único usuario:
+Un solo usuario. En .env se guarda un hash bcrypt de la contraseña, nunca la contraseña en claro. POST /api/auth/login devuelve un JWT con 12h de validez que hay que mandar en Authorization: Bearer. Todas las rutas lo exigen menos el propio login y /api/health.
 
-- El backend guarda solo un **hash bcrypt** de la contraseña (`ADMIN_PASSWORD_HASH`
-  en `.env`), nunca la contraseña en claro.
-- Al iniciar sesión (`POST /api/auth/login`) se emite un **JWT** válido 12h.
-- Todas las rutas de la API salvo `/api/auth/login` y `/api/health` exigen ese
-  token en la cabecera `Authorization: Bearer <token>`.
-- El frontend guarda el token en `localStorage` y cierra sesión automáticamente
-  si el backend responde 401 (token caducado o inválido).
+El token se guarda en localStorage. Si el backend responde 401, el frontend cierra la sesión.
 
-Para cambiar la contraseña, vuelve a ejecutar `npm run hash -- "nueva-contraseña"`
-y actualiza `ADMIN_PASSWORD_HASH`.
+Para cambiar la contraseña: npm run hash -- "nueva" y actualizar el .env.
 
-## Despliegue (Render + Vercel)
+Funcionalidades
 
-### Backend en Render
+Pipeline. Kanban de 5 fases (contacto inicial, cualificado, propuesta, negociación, ganado). Las tarjetas se arrastran entre columnas y el cambio se persiste al soltar.
 
-1. Sube este repositorio a GitHub.
-2. En Render: **New → Blueprint**, selecciona el repo (usa el `render.yaml`
-   de la raíz) o crea un **Web Service** manual con:
-   - Root directory: `backend`
-   - Build command: `npm install && npm run seed`
-   - Start command: `npm start`
-3. Configura las variables de entorno en el panel de Render:
-   - `JWT_SECRET` (Render puede generarlo automáticamente)
-   - `ADMIN_USER`
-   - `ADMIN_PASSWORD_HASH` (genera el hash en local con `npm run hash`)
-   - `FRONTEND_URL` → la URL que te dé Vercel (paso siguiente)
-4. **Importante sobre el almacenamiento**: SQLite escribe en disco. El plan
-   gratuito de Render tiene disco efímero (se borra en cada despliegue). Para
-   una demo puntual no pasa nada; si necesitas que los datos persistan entre
-   despliegues, añade un *persistent disk* (ya está en `render.yaml`, aunque
-   requiere un plan de pago) o migra a PostgreSQL.
+Contactos. Listado con buscador por nombre o empresa, con las oportunidades abiertas de cada uno.
 
-### Frontend en Vercel
+Tareas. Lista de seguimiento, opcionalmente ligadas a una oportunidad.
 
-1. Importa el repositorio en Vercel, con **Root Directory** = `frontend`.
-   Vercel detecta Vite automáticamente (build: `npm run build`, output: `dist`).
-2. Añade la variable de entorno `VITE_API_URL` con la URL pública de tu
-   backend en Render (sin barra final), por ejemplo:
-   `https://mini-crm-backend.onrender.com`
-3. Despliega. Vuelve a Render y actualiza `FRONTEND_URL` con la URL que te dé
-   Vercel, para que el CORS del backend la acepte.
+Panel. Pipeline abierto, ingresos cerrados, tasa de conversión y valor por fase.
 
-Con esto tienes una URL en vivo (`https://tu-proyecto.vercel.app`) que enseñar,
-con login propio y datos reales en el backend.
+Modelo de datos
+Tabla	Contenido
+companies	empresas cliente
+contacts	personas, ligadas a una empresa
+deals	oportunidades, con fase e importe
+tasks	tareas de seguimiento
+activities	histórico de cambios de fase
+Despliegue
 
-## Funcionalidades
+Backend en Render, frontend en Vercel.
 
-- **Pipeline**: tablero kanban con 5 fases (Contacto inicial → Cualificado →
-  Propuesta → Negociación → Ganado). Arrastra las tarjetas para cambiar de
-  fase; el cambio se guarda en la base de datos al soltar.
-- **Contactos**: listado con buscador por nombre o empresa, vinculado a las
-  oportunidades abiertas.
-- **Tareas**: lista de seguimiento con marcado de completadas.
-- **Panel**: pipeline abierto, ingresos cerrados, tasa de conversión y
-  distribución del valor por fase.
+En Render: web service con root backend, build npm install && npm run seed, start npm start. Variables: JWT_SECRET, ADMIN_USER, ADMIN_PASSWORD_HASH y FRONTEND_URL.
 
-## Modelo de datos
+En Vercel: root frontend, detecta Vite solo. Añadir VITE_API_URL apuntando a la URL de Render, sin barra final. Después hay que volver a Render y poner la URL de Vercel en FRONTEND_URL o el CORS la rechaza.
 
-- `companies` — empresas cliente
-- `contacts` — personas de contacto, ligadas a una empresa
-- `deals` — oportunidades de venta, con fase e importe
-- `tasks` — tareas de seguimiento, ligadas opcionalmente a una oportunidad
-- `activities` — histórico de cambios de fase (auditoría básica)
+Aviso: el plan gratuito de Render tiene disco efímero, así que la base SQLite se borra en cada despliegue. Para una demo da igual, pero si hace falta persistencia hay que añadir un disco de pago o migrar a Postgres.
 
-## Siguientes pasos sugeridos
-
-Si quieres llevarlo un paso más allá antes de presentarlo:
-
-- Autenticación (login) si va a tener más de un usuario.
-- Desplegar el backend (Render/Railway) y el frontend (Vercel/Netlify).
-- Sustituir SQLite por PostgreSQL si se espera concurrencia real.
-- Añadir tests con Vitest/Supertest para las rutas de la API.
+Pendiente
+Tests de las rutas con Vitest y Supertest.
+Migrar a Postgres si alguna vez hay concurrencia real.
+Paginación en el listado de contactos; ahora carga todo de golpe.
